@@ -139,7 +139,6 @@ input:focus, textarea:focus {
 .campaign-stat { border:1px solid #e0e8f2; border-radius:12px; padding:14px; background:#f8fbff; }
 .campaign-stat strong { display:block; color:#003f88; font-size:1.15rem; }
 .share-button { border-color:#003f88; color:#003f88; }
-.share-fallback[hidden] { display:none !important; }
 @media (max-width: 576px) {
     .donation-card { padding: 20px 16px; }
     .campaign-donation-media.slide, .campaign-donation-media img, .campaign-donation-media video { height: 235px; }
@@ -168,7 +167,13 @@ input:focus, textarea:focus {
             <a href="{{ route('campaigns.show', $campaign->slug) }}" class="text-decoration-none small">&larr; Campaign details</a>
             <h1 class="h3 mb-0 mt-1 text-primary">{{ $campaign->title }}</h1>
         </div>
-        <button type="button" class="btn btn-outline-primary btn-sm share-button" data-share-url="{{ route('campaigns.show', $campaign->slug) }}" data-share-title="{{ $campaign->title }}">
+        <button type="button" class="btn btn-outline-primary btn-sm share-button" data-campaign-share
+                data-share-url="{{ route('campaigns.show', $campaign->slug) }}"
+                data-share-title="{{ $campaign->title }}"
+                data-share-beneficiary="{{ $campaign->beneficiary_name }}"
+                data-share-location="{{ $campaign->location }}"
+                data-share-description="{{ \Illuminate\Support\Str::limit(trim(strip_tags($campaign->short_description ?: ($campaign->description ?: ($campaign->story ?? '')))), 280) }}"
+                data-share-goal="{{ number_format($campaign->goal_amount / 100, 0) }}">
             <i class="fas fa-share-alt me-1"></i> Share
         </button>
     </div>
@@ -238,15 +243,6 @@ input:focus, textarea:focus {
         <div class="alert alert-info">This campaign is unavailable. Please open the Donate button from an active campaign.</div>
     @endif
 @endif
-<div class="share-fallback border rounded p-3 mt-3" hidden id="shareFallback">
-    <label for="shareUrl" class="form-label fw-semibold">Campaign link</label>
-    <div class="input-group">
-        <input id="shareUrl" class="form-control" readonly>
-        <button type="button" class="btn btn-outline-primary" id="copyShareUrl">Copy link</button>
-    </div>
-    <small id="copyShareFeedback" class="text-success d-block mt-2" role="status"></small>
-</div>
-
 <div style="margin-bottom: 25px; text-align: center;">
     <a href="{{ route('80g.form') }}" style="display:inline-block; padding: 10px 20px; background: linear-gradient(135deg, #1e3a8a, #2563eb); color: white; border-radius: 6px; text-decoration: none; font-weight: bold;">
         🔍 Search & Download 80G Certificate
@@ -383,33 +379,6 @@ input:focus, textarea:focus {
 </div>
 
 <script>
-document.querySelectorAll('[data-share-url]').forEach(button => {
-    button.addEventListener('click', async () => {
-        const url = button.dataset.shareUrl;
-        const title = button.dataset.shareTitle || document.title;
-        if (navigator.share) {
-            try {
-                await navigator.share({ title, text: title, url });
-            } catch (error) {
-                if (error.name !== 'AbortError') console.error('Campaign sharing failed:', error);
-            }
-            return;
-        }
-
-        const fallback = document.getElementById('shareFallback');
-        const input = document.getElementById('shareUrl');
-        input.value = url;
-        fallback.hidden = false;
-        input.select();
-    });
-});
-
-document.getElementById('copyShareUrl')?.addEventListener('click', async () => {
-    const input = document.getElementById('shareUrl');
-    await navigator.clipboard.writeText(input.value);
-    document.getElementById('copyShareFeedback').textContent = 'Link copied successfully.';
-});
-
 document.getElementById('campaignDonationCarousel')?.addEventListener('slid.bs.carousel', event => {
     document.querySelectorAll('.campaign-donation-thumbnail').forEach((thumbnail, index) => {
         thumbnail.classList.toggle('active', index === event.to);
@@ -619,5 +588,6 @@ document.querySelector("form").addEventListener("submit", async function(e){
 });
 
 </script>
+@include('frontend.partials.campaign-share')
 
 @endsection

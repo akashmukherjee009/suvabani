@@ -78,7 +78,15 @@
                             <div class="col-4 campaigns-home-metric ps-2"><span class="campaigns-home-metric-icon"><i class="fas fa-users"></i></span><small class="d-block text-muted mt-1">Donors</small><strong class="small">{{ $campaign->donorCount() }}</strong></div>
                         </div>
                         <div class="d-flex justify-content-between align-items-center gap-2 mt-auto">
-                            <button type="button" class="btn btn-outline-secondary btn-sm campaigns-home-share" data-share-url="{{ route('campaigns.show', $campaign->slug) }}" data-share-title="{{ $campaign->title }}"><i class="fas fa-share-alt me-1"></i>Share</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm campaigns-home-share"
+                                    data-campaign-share data-share-url="{{ route('campaigns.show', $campaign->slug) }}"
+                                    data-share-title="{{ $campaign->title }}"
+                                    data-share-beneficiary="{{ $campaign->beneficiary_name }}"
+                                    data-share-location="{{ $campaign->location }}"
+                                    data-share-description="{{ \Illuminate\Support\Str::limit(trim(strip_tags($campaign->short_description ?: ($campaign->description ?: ($campaign->story ?? '')))), 280) }}"
+                                    data-share-goal="{{ number_format($campaign->goal_amount / 100, 0) }}">
+                                <i class="fas fa-share-alt me-1"></i>Share
+                            </button>
                             <a href="{{ route('donate', ['campaign' => $campaign->slug]) }}" class="btn campaigns-home-donate px-3 py-2">Donate Now</a>
                         </div>
                     </div>
@@ -88,46 +96,10 @@
     </div>
 </section>
 
-<div class="modal fade" id="campaignShareModal" tabindex="-1" aria-labelledby="campaignShareModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 class="modal-title fs-5" id="campaignShareModalLabel">Share campaign</h2>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <label for="campaignShareUrl" class="form-label">Campaign link</label>
-                <div class="input-group">
-                    <input id="campaignShareUrl" class="form-control" readonly>
-                    <button type="button" class="btn btn-outline-primary" id="campaignCopyShareUrl">Copy link</button>
-                </div>
-                <small id="campaignCopyShareFeedback" class="text-success d-block mt-2" role="status"></small>
-            </div>
-        </div>
-    </div>
-</div>
+@include('frontend.partials.campaign-share')
 
 @push('scripts')
 <script>
-document.querySelectorAll('.campaigns-home-share').forEach(button => {
-    button.addEventListener('click', async event => {
-        event.stopPropagation();
-        const url = button.dataset.shareUrl;
-        const title = button.dataset.shareTitle || document.title;
-        if (navigator.share) {
-            try {
-                await navigator.share({ title, text: title, url });
-            } catch (error) {
-                if (error.name !== 'AbortError') console.error('Campaign sharing failed:', error);
-            }
-            return;
-        }
-
-        document.getElementById('campaignShareUrl').value = url;
-        bootstrap.Modal.getOrCreateInstance(document.getElementById('campaignShareModal')).show();
-    });
-});
-
 document.querySelectorAll('.campaigns-home-card').forEach(card => {
     const openCampaign = () => window.location.href = card.dataset.campaignUrl;
 
@@ -142,11 +114,6 @@ document.querySelectorAll('.campaigns-home-card').forEach(card => {
             openCampaign();
         }
     });
-});
-
-document.getElementById('campaignCopyShareUrl')?.addEventListener('click', async () => {
-    await navigator.clipboard.writeText(document.getElementById('campaignShareUrl').value);
-    document.getElementById('campaignCopyShareFeedback').textContent = 'Link copied successfully.';
 });
 </script>
 @endpush

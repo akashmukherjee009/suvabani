@@ -37,7 +37,14 @@ class CampaignController extends Controller
             ->where('visibility', 'public')
             ->firstOrFail();
 
-        return view('frontend.campaigns.show', compact('campaign'));
+        $donors = $campaign->donations()
+            ->where('payment_status', 'Paid')
+            ->latest('donation_date')
+            ->latest()
+            ->take(10)
+            ->get(['donor_name', 'amount', 'anonymous', 'donation_date']);
+
+        return view('frontend.campaigns.show', compact('campaign', 'donors'));
     }
 }
 ?>

@@ -21,7 +21,6 @@
     .campaign-media-thumbnail .video-icon { position:absolute; inset:0; display:grid; place-items:center; color:#fff; background:rgba(0,43,92,.35); }
     .campaign-action { background:#003f88; border-color:#003f88; color:#fff; }
     .campaign-action:hover, .campaign-action:focus { background:#002b5c; border-color:#002b5c; color:#fff; }
-    .share-fallback[hidden] { display:none !important; }
     .fundraiser-tabs .nav-link { color:#31577d; border:0; border-bottom:3px solid transparent; }
     .fundraiser-tabs .nav-link.active { color:#003f88; border-bottom-color:#003f88; background:transparent; }
     @media (max-width:767px) { .fundraiser-cover { height:240px; } .fundraiser-sidebar { position:static; } }
@@ -33,7 +32,13 @@
     <div class="container">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <a href="{{ route('campaigns.index') }}" class="text-decoration-none">&larr; All campaigns</a>
-            <button type="button" class="btn btn-outline-primary btn-sm" id="shareCampaign">Share campaign</button>
+            <button type="button" class="btn btn-outline-primary btn-sm" data-campaign-share
+                    data-share-title="{{ $campaign->title }}"
+                    data-share-beneficiary="{{ $campaign->beneficiary_name }}"
+                    data-share-location="{{ $campaign->location }}"
+                    data-share-description="{{ \Illuminate\Support\Str::limit(trim(strip_tags($campaign->short_description ?: ($campaign->description ?: ($campaign->story ?? '')))), 280) }}"
+                    data-share-goal="{{ number_format($campaign->goal_amount / 100, 0) }}"
+                    data-share-url="{{ route('campaigns.show', $campaign->slug) }}">Share campaign</button>
         </div>
 
         <div class="row g-4">
@@ -98,14 +103,6 @@
                             </div>
                         @endif
                     @endif
-                    <div class="share-fallback border rounded p-3 mt-3" hidden id="showShareFallback">
-                            <label for="showShareUrl" class="form-label fw-semibold">Campaign link</label>
-                            <div class="input-group">
-                                <input id="showShareUrl" class="form-control" readonly>
-                                <button type="button" class="btn btn-outline-primary" id="showCopyShareUrl">Copy link</button>
-                            </div>
-                            <small id="showCopyShareFeedback" class="text-success d-block mt-2" role="status"></small>
-                    </div>
                     <div class="small text-uppercase text-secondary mb-2">
                         {{ $campaign->category?->name ?? 'Community project' }}
                         @if($campaign->location) · {{ $campaign->location }} @endif
@@ -121,7 +118,6 @@
                     <ul class="nav nav-tabs fundraiser-tabs mb-4" role="tablist">
                         <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#story" type="button">About</button></li>
                         <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#updates" type="button">Updates</button></li>
-                        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#supporters" type="button">Supporters</button></li>
                     </ul>
 
                     <div class="tab-content">
@@ -158,18 +154,18 @@
                                 <p class="text-muted">No updates published yet.</p>
                             @endforelse
                         </section>
-                        <section class="tab-pane fade" id="supporters">
-                            @php($supporters = $campaign->donations()->whereIn('payment_status', ['Paid', 'paid'])->latest()->take(10)->get())
-                            @forelse($supporters as $supporter)
-                                <div class="d-flex justify-content-between border-bottom py-2">
-                                    <span>{{ $supporter->donor_name ?: 'Anonymous supporter' }}</span>
-                                    <strong>₹{{ number_format($supporter->amount, 0) }}</strong>
-                                </div>
-                            @empty
-                                <p class="text-muted">Be the first to support this project.</p>
-                            @endforelse
-                        </section>
                     </div>
+                    <section class="mt-4" aria-labelledby="campaign-supporters-heading">
+                        <h2 class="h5 text-primary" id="campaign-supporters-heading">Recent supporters</h2>
+                        @forelse($donors as $supporter)
+                            <div class="d-flex justify-content-between border-bottom py-2">
+                                <span>{{ $supporter->anonymous || !$supporter->donor_name ? 'Anonymous supporter' : $supporter->donor_name }}</span>
+                                <strong>₹{{ number_format($supporter->amount, 0) }}</strong>
+                            </div>
+                        @empty
+                            <p class="text-muted">Be the first to support this project.</p>
+                        @endforelse
+                    </section>
                 </article>
             </div>
 
@@ -194,28 +190,11 @@
         </div>
     </div>
 </main>
+@include('frontend.partials.campaign-share')
 @endsection
 
 @push('scripts')
 <script>
-document.getElementById('shareCampaign')?.addEventListener('click', async function () {
-    const shareData = { title: @json($campaign->title), url: window.location.href };
-    if (navigator.share) {
-        try {
-            await navigator.share(shareData);
-        } catch (error) {
-            if (error.name !== 'AbortError') console.error('Campaign sharing failed:', error);
-        }
-    } else {
-        document.getElementById('showShareUrl').value = window.location.href;
-        document.getElementById('showShareFallback').hidden = false;
-    }
-});
-document.getElementById('showCopyShareUrl')?.addEventListener('click', async () => {
-    await navigator.clipboard.writeText(document.getElementById('showShareUrl').value);
-    document.getElementById('showCopyShareFeedback').textContent = 'Link copied successfully.';
-});
-
 document.getElementById('campaignDetailCarousel')?.addEventListener('slid.bs.carousel', event => {
     document.querySelectorAll('.campaign-media-thumbnail').forEach((thumbnail, index) => {
         thumbnail.classList.toggle('active', index === event.to);
