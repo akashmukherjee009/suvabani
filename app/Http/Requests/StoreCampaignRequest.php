@@ -27,7 +27,7 @@ class StoreCampaignRequest extends FormRequest
         return [
             'category_id' => ['nullable', 'exists:campaign_categories,id'],
             'title' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', 'unique:campaigns,slug'],
+            'slug' => ['required', 'string', 'max:255', 'regex:/\A[A-Za-z0-9_-]+\z/', 'unique:campaigns,slug'],
             'short_description' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'goal_amount' => ['required', 'integer', 'min:0'],

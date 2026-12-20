@@ -7,7 +7,12 @@
             </div>
             <div class="modal-body">
                 <p id="campaignSharePreview" class="small text-muted mb-2"></p>
-                <label for="campaignShareMessage" class="form-label">Share message</label>
+                <label for="campaignShareUrl" class="form-label">Campaign link</label>
+                <div class="input-group">
+                    <input id="campaignShareUrl" class="form-control" readonly>
+                    <button type="button" class="btn btn-outline-primary" id="campaignCopyShareUrl">Copy link</button>
+                </div>
+                <label for="campaignShareMessage" class="form-label mt-3">Share message</label>
                 <textarea id="campaignShareMessage" class="form-control" rows="8" readonly></textarea>
                 <div class="d-flex gap-2 mt-3">
                     <a id="campaignWhatsAppShare" class="btn btn-success" target="_blank" rel="noopener noreferrer">
@@ -25,6 +30,7 @@
 <script>
 (() => {
     const modalElement = document.getElementById('campaignShareModal');
+    const urlInput = document.getElementById('campaignShareUrl');
     const messageInput = document.getElementById('campaignShareMessage');
     const whatsappLink = document.getElementById('campaignWhatsAppShare');
     const feedback = document.getElementById('campaignCopyShareFeedback');
@@ -32,6 +38,7 @@
     const showFallback = (title, message, url) => {
         const fullMessage = `${message}\n\n${url}`;
         document.getElementById('campaignSharePreview').textContent = title;
+        urlInput.value = url;
         messageInput.value = fullMessage;
         whatsappLink.href = `https://wa.me/?text=${encodeURIComponent(fullMessage)}`;
         feedback.textContent = '';
@@ -71,24 +78,35 @@
         showFallback(title, message, url);
     });
 
-    document.getElementById('campaignCopyShareMessage').addEventListener('click', async () => {
-        messageInput.focus();
-        messageInput.select();
+    const copyText = async input => {
+        input.focus();
+        input.select();
 
         try {
             if (navigator.clipboard && window.isSecureContext) {
-                await navigator.clipboard.writeText(messageInput.value);
-            } else if (!document.execCommand('copy')) {
+                try {
+                    await navigator.clipboard.writeText(input.value);
+                    feedback.className = 'text-success d-block mt-2';
+                    feedback.textContent = input === urlInput ? 'Campaign link copied.' : 'Campaign message copied.';
+                    return;
+                } catch (error) {
+                    console.warn('Modern clipboard access failed; trying the browser copy fallback.', error);
+                }
+            }
+            if (!document.execCommand('copy')) {
                 throw new Error('Clipboard access is unavailable.');
             }
             feedback.className = 'text-success d-block mt-2';
-            feedback.textContent = 'Campaign message and link copied.';
+            feedback.textContent = input === urlInput ? 'Campaign link copied.' : 'Campaign message copied.';
         } catch (error) {
-            console.error('Campaign message copy failed:', error);
+            console.error('Campaign content copy failed:', error);
             feedback.className = 'text-danger d-block mt-2';
-            feedback.textContent = 'Could not copy automatically. The message is selected so you can copy it manually.';
+            feedback.textContent = 'Could not copy automatically. The text is selected so you can copy it manually.';
         }
-    });
+    };
+
+    document.getElementById('campaignCopyShareUrl').addEventListener('click', () => copyText(urlInput));
+    document.getElementById('campaignCopyShareMessage').addEventListener('click', () => copyText(messageInput));
 })();
 </script>
 @endpush

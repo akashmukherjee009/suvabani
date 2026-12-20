@@ -34,7 +34,8 @@
     <div class="volunteer-page-header">
         <h1 class="h2 mb-0" style="color:#003f88;">Volunteer with us</h1>
         <button type="button" class="btn btn-primary volunteer-glow" id="toggleVolunteerInquiry"
-                aria-controls="volunteerInquiryPanel" aria-expanded="false">
+                aria-controls="volunteerInquiryPanel"
+                aria-expanded="{{ $errors->any() || session('inquiry_success') ? 'true' : 'false' }}">
             Interested in volunteering
         </button>
     </div>
@@ -55,48 +56,58 @@
                 @csrf
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label class="form-label">Name</label>
-                        <input type="text" name="name" value="{{ old('name') }}" class="form-control" required>
+                        <label for="volunteerName" class="form-label">Name <span class="text-danger">*</span></label>
+                        <input id="volunteerName" type="text" name="name" value="{{ old('name') }}" class="form-control" maxlength="255" required>
                         @error('name') <small class="text-danger">{{ $message }}</small> @enderror
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label">Mobile no</label>
-                        <input type="text" name="mobile_no" value="{{ old('mobile_no') }}" class="form-control" required>
+                        <label for="volunteerMobile" class="form-label">Mobile no <span class="text-danger">*</span></label>
+                        <input id="volunteerMobile" type="tel" name="mobile_no" value="{{ old('mobile_no') }}" class="form-control" maxlength="30" required>
                         @error('mobile_no') <small class="text-danger">{{ $message }}</small> @enderror
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label">Alt mobile no</label>
-                        <input type="text" name="alt_mobile_no" value="{{ old('alt_mobile_no') }}" class="form-control">
+                        <label for="volunteerAlternateMobile" class="form-label">Alt mobile no <span class="text-danger">*</span></label>
+                        <input id="volunteerAlternateMobile" type="tel" name="alt_mobile_no" value="{{ old('alt_mobile_no') }}" class="form-control" maxlength="30" required>
                         @error('alt_mobile_no') <small class="text-danger">{{ $message }}</small> @enderror
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label">Gmail</label>
-                        <input type="email" name="email" value="{{ old('email') }}" class="form-control" required>
+                        <label for="volunteerEmail" class="form-label">Email <span class="text-danger">*</span></label>
+                        <input id="volunteerEmail" type="email" name="email" value="{{ old('email') }}" class="form-control" maxlength="255" required>
                         @error('email') <small class="text-danger">{{ $message }}</small> @enderror
                     </div>
                     <div class="col-md-9">
-                        <label class="form-label">Address</label>
-                        <textarea name="address" class="form-control" rows="3" required>{{ old('address') }}</textarea>
+                        <label for="volunteerAddress" class="form-label">Address <span class="text-danger">*</span></label>
+                        <textarea id="volunteerAddress" name="address" class="form-control" rows="3" maxlength="1000" required>{{ old('address') }}</textarea>
                         @error('address') <small class="text-danger">{{ $message }}</small> @enderror
                     </div>
                     <div class="col-md-3">
-                        <label class="form-label">Pin code</label>
-                        <input type="text" name="pin_code" value="{{ old('pin_code') }}" class="form-control" required>
+                        <label for="volunteerPinCode" class="form-label">Pin code <span class="text-danger">*</span></label>
+                        <input id="volunteerPinCode" type="text" name="pin_code" value="{{ old('pin_code') }}" class="form-control" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
                         @error('pin_code') <small class="text-danger">{{ $message }}</small> @enderror
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">Aadhar card</label>
-                        <input type="file" name="aadhar_card" class="form-control" accept=".jpg,.jpeg,.png,.pdf" required>
-                        @error('aadhar_card') <small class="text-danger">{{ $message }}</small> @enderror
+                        <label for="aadharFront" class="form-label">Aadhaar card — front side <span class="text-danger">*</span></label>
+                        <input id="aadharFront" type="file" name="aadhar_front" class="form-control" accept="image/jpeg,image/png,image/webp" data-accepted-types="image/jpeg,image/png,image/webp" data-preview="aadharFrontPreview" required>
+                        <img id="aadharFrontPreview" class="img-thumbnail mt-2 d-none" alt="Aadhaar front preview" style="max-height:160px;">
+                        <small class="form-text text-muted">JPG, PNG or WEBP; up to 5 MB.</small>
+                        @error('aadhar_front') <small class="text-danger d-block">{{ $message }}</small> @enderror
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">Pan card</label>
-                        <input type="file" name="pan_card" class="form-control" accept=".jpg,.jpeg,.png,.pdf" required>
+                        <label for="aadharBack" class="form-label">Aadhaar card — back side <span class="text-danger">*</span></label>
+                        <input id="aadharBack" type="file" name="aadhar_back" class="form-control" accept="image/jpeg,image/png,image/webp" data-accepted-types="image/jpeg,image/png,image/webp" data-preview="aadharBackPreview" required>
+                        <img id="aadharBackPreview" class="img-thumbnail mt-2 d-none" alt="Aadhaar back preview" style="max-height:160px;">
+                        <small class="form-text text-muted">JPG, PNG or WEBP; up to 5 MB.</small>
+                        @error('aadhar_back') <small class="text-danger d-block">{{ $message }}</small> @enderror
+                    </div>
+                    <div class="col-md-4">
+                        <label for="volunteerPanCard" class="form-label">PAN card <span class="text-danger">*</span></label>
+                        <input id="volunteerPanCard" type="file" name="pan_card" class="form-control" accept=".jpg,.jpeg,.png,.pdf" data-accepted-types="image/jpeg,image/png,application/pdf" required>
                         @error('pan_card') <small class="text-danger">{{ $message }}</small> @enderror
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label">Image</label>
-                        <input type="file" name="image" class="form-control" accept="image/*" required>
+                        <label for="volunteerImage" class="form-label">Profile photograph <span class="text-danger">*</span></label>
+                        <input id="volunteerImage" type="file" name="image" class="form-control" accept="image/jpeg,image/png,image/webp" data-accepted-types="image/jpeg,image/png,image/webp" data-preview="volunteerImagePreview" required>
+                        <img id="volunteerImagePreview" class="img-thumbnail mt-2 d-none" alt="Profile photo preview" style="max-height:160px;">
                         @error('image') <small class="text-danger">{{ $message }}</small> @enderror
                     </div>
                 </div>
@@ -156,6 +167,35 @@
 @endsection
 
 @push('scripts')
+<script>
+document.querySelectorAll('#volunteerInquiryPanel input[type="file"]').forEach(input => {
+    let previewUrl = null;
+    input.addEventListener('change', () => {
+        input.setCustomValidity('');
+        const file = input.files[0];
+        const preview = document.getElementById(input.dataset.preview);
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+
+        if (file && !input.dataset.acceptedTypes.split(',').includes(file.type)) {
+            input.setCustomValidity('Choose a file in one of the accepted formats.');
+        } else if (file && file.size > 5 * 1024 * 1024) {
+            input.setCustomValidity('Each uploaded file must be 5 MB or smaller.');
+        }
+
+        if (preview) {
+            if (file && file.type.startsWith('image/')) {
+                previewUrl = URL.createObjectURL(file);
+                preview.src = previewUrl;
+                preview.classList.remove('d-none');
+            } else {
+                preview.removeAttribute('src');
+                preview.classList.add('d-none');
+                previewUrl = null;
+            }
+        }
+    });
+});
+</script>
 <script>
 function searchVolunteer(){
     const input = document.getElementById('search').value.toLowerCase();

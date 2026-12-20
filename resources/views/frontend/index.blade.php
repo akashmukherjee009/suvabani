@@ -150,7 +150,7 @@
 </section>
 
 
-<!-- FOCUS AREAS -->
+{{-- <!-- FOCUS AREAS -->
 <section class="focus container my-5">
     <h2>Our Key Focus Areas</h2>
 
@@ -186,6 +186,7 @@
 
     </div>
 </section>
+--}}
 
 
 <!-- PROJECTS -->
@@ -195,15 +196,20 @@
     <div class="row mt-4 g-4 text-center">
         @forelse($recentProjects as $project)
             <div class="col-lg-4 col-md-6 col-12">
-                <a href="{{ route('gallery') }}#{{ \Illuminate\Support\Str::slug($project->category) }}"
+                @php($projectUrl = $project->url ?: route('gallery') . '#' . \Illuminate\Support\Str::slug($project->category))
+                <a href="{{ $projectUrl }}"
                    class="box shadow-sm rounded overflow-hidden d-block text-decoration-none"
-                   aria-label="View {{ $project->category }} gallery">
+                   aria-label="View {{ $project->title }}">
                     <img src="{{ asset('storage/'.$project->image_path) }}"
                          alt="{{ $project->title }}"
                          class="img-fluid w-100"
                          style="height: 220px; object-fit: cover;">
                     <span class="img-btn blue w-100 p-2 border-0 text-white d-block"
                           style="background:#003f88;">{{ $project->title }}</span>
+                    <span class="d-block px-3 pt-2 text-primary small fw-semibold">{{ $project->category }}</span>
+                    @if($project->description)
+                        <span class="d-block p-3 text-muted bg-white">{{ $project->description }}</span>
+                    @endif
                 </a>
             </div>
         @empty
@@ -213,9 +219,6 @@
         @endforelse
     </div>
 
-    <div class="projects-btn-wrap mt-4 text-center">
-        <a href="{{ route('gallery') }}" class="btn btn-primary rounded-pill px-4 py-2 fw-semibold">View All Projects →</a>
-    </div>
 </section>
 
 {{-- <!-- FEATURED CAMPAIGNS -->
@@ -302,7 +305,7 @@
                 @php($campaignImageCount = $campaign->media->count() + ($campaign->cover_media_path ? 1 : 0))
                 <article class="card h-100 campaigns-home-card">
                     @if($campaignImageCount > 0)
-                        <div id="campaignCarousel{{ $campaign->id }}" class="carousel slide campaigns-home-media" data-bs-ride="carousel">
+                        <div id="campaignCarousel{{ $campaign->id }}" class="carousel slide campaigns-home-media" data-bs-interval="false">
                             <span class="campaigns-home-badge">Tax Benefit</span>
                             @if($campaignImageCount > 1)
                                 <div class="carousel-indicators">

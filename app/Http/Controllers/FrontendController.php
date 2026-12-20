@@ -17,31 +17,9 @@ class FrontendController extends Controller
         $heroBanners = Schema::hasTable('hero_banners')
             ? HeroBanner::where('is_active', true)->orderBy('display_order')->latest('id')->get()
             : collect();
-        if (Schema::hasTable('projects')) {
-            $recentProjects = Project::where('is_active', true)
-                ->orderBy('display_order')
-                ->latest('id')
-                ->take(3)
-                ->get();
-        } else {
-            $recentProjects = Gallery::query()
-                ->where('type', 'image')
-                ->whereNotNull('image')
-                ->whereIn('id', function ($query) {
-                    $query->selectRaw('MAX(id)')
-                        ->from('galleries')
-                        ->where('type', 'image')
-                        ->whereNotNull('image')
-                        ->groupBy('category');
-                })
-                ->latest()
-                ->take(3)
-                ->get()
-                ->map(function ($project) {
-                    $project->image_path = $project->image;
-                    return $project;
-                });
-        }
+        $recentProjects = Schema::hasTable('projects')
+            ? Project::where('is_active', true)->latest('created_at')->latest('id')->get()
+            : collect();
         $homeGallery = Gallery::latest()->take(6)->get();
         $video = \App\Models\HomeVideo::first();
         $notices = \App\Models\Notice::latest()->get();

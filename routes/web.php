@@ -110,7 +110,7 @@ Route::post('/volunteer-inquiries', [VolunteerInquiryController::class, 'store']
 |--------------------------------------------------------------------------
 */
 
-Route::prefix('dashboard')->group(function(){    //->middleware('auth')
+Route::prefix('dashboard')->middleware('admin.auth')->group(function(){
 
     // List
     Route::get('/volunteers', [VolunteerController::class, 'adminIndex'])
@@ -141,8 +141,10 @@ Route::prefix('dashboard')->middleware('admin.auth')->group(function () {
     Route::get('/volunteer-inquiries', [VolunteerInquiryController::class, 'adminIndex'])
         ->name('dashboard.volunteer_inquiries');
     Route::get('/volunteer-inquiries/{id}/{document}', [VolunteerInquiryController::class, 'downloadDocument'])
-        ->whereIn('document', ['aadhar', 'pan'])
+        ->whereIn('document', ['aadhar', 'aadhar-front', 'aadhar-back', 'pan', 'photo'])
         ->name('dashboard.volunteer_inquiries.document');
+    Route::get('/volunteer-inquiries/{id}/download', [VolunteerInquiryController::class, 'downloadPdf'])
+        ->name('dashboard.volunteer_inquiries.download');
     Route::delete('/volunteer-inquiries/{id}', [VolunteerInquiryController::class, 'destroy'])
         ->name('dashboard.volunteer_inquiries.delete');
 });
@@ -233,7 +235,9 @@ Route::prefix('dashboard')->group(function () {
 
     // Public campaign routes
     Route::get('/campaigns', [FrontendCampaignController::class, 'index'])->name('campaigns.index');
-    Route::get('/campaigns/{slug}', [FrontendCampaignController::class, 'show'])->name('campaigns.show');
+    Route::get('/campaigns/{slug}', [FrontendCampaignController::class, 'show'])
+        ->where('slug', '[A-Za-z0-9_-]+')
+        ->name('campaigns.show');
 
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\GoverningBodyController;

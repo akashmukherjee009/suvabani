@@ -38,7 +38,11 @@
             <tbody>
                 @foreach($inquiries as $inquiry)
                     <tr>
-                        <td><img class="inquiry-photo" src="{{ asset('storage/'.$inquiry->image_path) }}" alt="{{ $inquiry->name }}"></td>
+                        <td>
+                            <a href="{{ route('dashboard.volunteer_inquiries.document', [$inquiry->id, 'photo']) }}" target="_blank" rel="noopener">
+                                <img class="inquiry-photo" src="{{ route('dashboard.volunteer_inquiries.document', [$inquiry->id, 'photo']) }}" alt="{{ $inquiry->name }}">
+                            </a>
+                        </td>
                         <td>{{ $inquiry->name }}</td>
                         <td>
                             {{ $inquiry->mobile_no }}<br>
@@ -47,11 +51,15 @@
                         </td>
                         <td>{{ $inquiry->address }}<br>{{ $inquiry->pin_code }}</td>
                         <td>
-                            <a href="{{ route('dashboard.volunteer_inquiries.document', [$inquiry->id, 'aadhar']) }}">Aadhar</a><br>
+                            <a href="{{ route('dashboard.volunteer_inquiries.document', [$inquiry->id, 'aadhar-front']) }}">Aadhaar front</a><br>
+                            @if($inquiry->aadhar_back_path)
+                                <a href="{{ route('dashboard.volunteer_inquiries.document', [$inquiry->id, 'aadhar-back']) }}">Aadhaar back</a><br>
+                            @endif
                             <a href="{{ route('dashboard.volunteer_inquiries.document', [$inquiry->id, 'pan']) }}">PAN</a>
                         </td>
                         <td>{{ $inquiry->created_at->format('d-m-Y') }}</td>
                         <td>
+                            <a class="btn-action" href="{{ route('dashboard.volunteer_inquiries.download', $inquiry->id) }}">Download PDF</a>
                             <form action="{{ route('dashboard.volunteer_inquiries.delete', $inquiry->id) }}" method="POST">
                                 @csrf
                                 @method('DELETE')

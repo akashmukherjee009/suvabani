@@ -17,6 +17,8 @@ class VolunteerInquiry extends Model
         'address',
         'pin_code',
         'aadhar_card_path',
+        'aadhar_front_path',
+        'aadhar_back_path',
         'pan_card_path',
         'image_path',
     ];

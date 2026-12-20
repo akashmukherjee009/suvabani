@@ -34,6 +34,7 @@ class UpdateCampaignRequest extends FormRequest
                 'required',
                 'string',
                 'max:255',
+                'regex:/\A[A-Za-z0-9_-]+\z/',
                 Rule::unique('campaigns', 'slug')->ignore($campaign),
             ],
             'short_description' => ['nullable', 'string', 'max:255'],

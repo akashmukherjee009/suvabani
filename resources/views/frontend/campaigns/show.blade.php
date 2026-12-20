@@ -1,28 +1,57 @@
 @extends('frontend.layouts.app')
 
 @section('title', $campaign->title . ' | SUVABANI FOUNDATION')
+@php
+    $campaignMetaDescription = \Illuminate\Support\Str::limit(
+        trim(strip_tags($campaign->short_description ?: ($campaign->description ?: ($campaign->story ?: 'Support this campaign with SUVABANI FOUNDATION.')))),
+        200
+    );
+    $campaignFeaturedImage = $campaign->cover_media_path
+        ?: $campaign->media->firstWhere('media_type', 'image')?->file_path;
+    $campaignCanonicalUrl = secure_url(route('campaigns.show', $campaign->slug, false));
+    $campaignSocialImage = $campaignFeaturedImage
+        && \Illuminate\Support\Facades\Storage::disk('public')->exists($campaignFeaturedImage)
+        ? secure_asset('storage/' . $campaignFeaturedImage)
+        : secure_asset('assests/images/formlogo.png');
+@endphp
+@section('meta_description', $campaignMetaDescription)
+@section('canonical_url', $campaignCanonicalUrl)
+@push('meta')
+    <meta property="og:title" content="{{ $campaign->title }}">
+    <meta property="og:description" content="{{ $campaignMetaDescription }}">
+    <meta property="og:image" content="{{ $campaignSocialImage }}">
+    <meta property="og:url" content="{{ $campaignCanonicalUrl }}">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $campaign->title }}">
+    <meta name="twitter:description" content="{{ $campaignMetaDescription }}">
+    <meta name="twitter:image" content="{{ $campaignSocialImage }}">
+@endpush
 
 @push('styles')
 <style>
-    .fundraiser-page { background:#f7faff; padding:32px 0 64px; }
-    .fundraiser-card { background:#fff; border:0; border-radius:18px; box-shadow:0 8px 28px rgba(0,43,92,.09); }
+    .fundraiser-page { background:linear-gradient(180deg,#edf5ff 0,#f7faff 360px); padding:32px 0 64px; }
+    .fundraiser-card { background:#fff; border:0; border-radius:20px; box-shadow:0 10px 32px rgba(0,43,92,.09); }
     .fundraiser-cover { width:100%; height:380px; object-fit:cover; border-radius:18px; }
     .fundraiser-sidebar { position:sticky; top:20px; }
     .fundraiser-progress { height:10px; }
     .campaign-media-carousel,
-    .campaign-media-carousel img { height:380px; }
-    .campaign-media-carousel img { width:100%; object-fit:cover; border-radius:18px; }
-    .campaign-media-carousel video { width:100%; height:100%; object-fit:cover; border-radius:18px; }
+    .campaign-media-carousel img { height:clamp(240px, 42vw, 460px); }
+    .campaign-media-carousel { border-radius:16px; overflow:hidden; background:#eaf2fb; }
+    .campaign-media-carousel img { width:100%; object-fit:cover; }
+    .campaign-media-carousel video { width:100%; height:100%; object-fit:contain; background:#102b46; }
     .campaign-media-thumbnails { display:flex; gap:8px; overflow-x:auto; padding:2px 0 4px; }
     .campaign-media-thumbnail { flex:0 0 78px; height:56px; padding:0; border:2px solid transparent; border-radius:8px; overflow:hidden; background:#eaf2fb; }
     .campaign-media-thumbnail.active { border-color:#003f88; }
     .campaign-media-thumbnail img { width:100%; height:100%; object-fit:cover; }
     .campaign-media-thumbnail video { width:100%; height:100%; object-fit:cover; pointer-events:none; }
     .campaign-media-thumbnail .video-icon { position:absolute; inset:0; display:grid; place-items:center; color:#fff; background:rgba(0,43,92,.35); }
-    .campaign-action { background:#003f88; border-color:#003f88; color:#fff; }
+    .campaign-action { background:#003f88; border-color:#003f88; color:#fff; border-radius:12px; font-weight:700; }
     .campaign-action:hover, .campaign-action:focus { background:#002b5c; border-color:#002b5c; color:#fff; }
     .fundraiser-tabs .nav-link { color:#31577d; border:0; border-bottom:3px solid transparent; }
     .fundraiser-tabs .nav-link.active { color:#003f88; border-bottom-color:#003f88; background:transparent; }
+    .fundraiser-sidebar .campaign-share-action { border-radius:12px; font-weight:700; }
+    .fundraiser-page h1 { font-weight:800; letter-spacing:-.02em; }
     @media (max-width:767px) { .fundraiser-cover { height:240px; } .fundraiser-sidebar { position:static; } }
 </style>
 @endpush
@@ -32,13 +61,6 @@
     <div class="container">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <a href="{{ route('campaigns.index') }}" class="text-decoration-none">&larr; All campaigns</a>
-            <button type="button" class="btn btn-outline-primary btn-sm" data-campaign-share
-                    data-share-title="{{ $campaign->title }}"
-                    data-share-beneficiary="{{ $campaign->beneficiary_name }}"
-                    data-share-location="{{ $campaign->location }}"
-                    data-share-description="{{ \Illuminate\Support\Str::limit(trim(strip_tags($campaign->short_description ?: ($campaign->description ?: ($campaign->story ?? '')))), 280) }}"
-                    data-share-goal="{{ number_format($campaign->goal_amount / 100, 0) }}"
-                    data-share-url="{{ route('campaigns.show', $campaign->slug) }}">Share campaign</button>
         </div>
 
         <div class="row g-4">
@@ -181,6 +203,16 @@
                         <div class="progress-bar bg-success" style="width:{{ $progress }}%"></div>
                     </div>
                     <div class="small text-muted mb-4">{{ number_format($progress, 1) }}% funded · {{ $campaign->donorCount() }} supporters</div>
+                    <button type="button" class="btn btn-outline-primary btn-lg w-100 mb-2 campaign-share-action"
+                            data-campaign-share
+                            data-share-title="{{ $campaign->title }}"
+                            data-share-beneficiary="{{ $campaign->beneficiary_name }}"
+                            data-share-location="{{ $campaign->location }}"
+                            data-share-description="{{ \Illuminate\Support\Str::limit(trim(strip_tags($campaign->short_description ?: ($campaign->description ?: ($campaign->story ?? '')))), 280) }}"
+                            data-share-goal="{{ number_format($campaign->goal_amount / 100, 0) }}"
+                            data-share-url="{{ $campaignCanonicalUrl }}">
+                        <i class="fas fa-share-alt me-1"></i> Share campaign
+                    </button>
                     <a href="{{ route('donate', ['campaign' => $campaign->slug]) }}" class="btn campaign-action btn-lg w-100">Donate now</a>
                     @if($campaign->end_date)
                         <p class="small text-center text-muted mt-3 mb-0">Fundraising ends {{ $campaign->end_date->format('d M Y') }}</p>

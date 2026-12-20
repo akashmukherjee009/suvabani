@@ -42,7 +42,7 @@
                          role="link" tabindex="0"
                          aria-label="View campaign: {{ $campaign->title }}">
                     @if($imageCount)
-                        <div id="campaignCarousel{{ $campaign->id }}" class="carousel slide campaigns-home-media position-relative" data-bs-ride="carousel">
+                        <div id="campaignCarousel{{ $campaign->id }}" class="carousel slide campaigns-home-media position-relative" data-bs-interval="false">
                             <span class="campaigns-home-badge">Tax Benefit</span>
                             @if($imageCount > 1)
                                 <div class="carousel-indicators">

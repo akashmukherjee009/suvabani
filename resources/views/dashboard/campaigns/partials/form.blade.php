@@ -12,7 +12,7 @@
 
     <div>
         <label for="slug" style="display:block; font-weight:600; margin-bottom:6px;">URL slug</label>
-        <input id="slug" name="slug" type="text" value="{{ $value('slug') }}" required maxlength="255"
+        <input id="slug" name="slug" type="text" value="{{ $value('slug') }}" required maxlength="255" pattern="[A-Za-z0-9_-]+"
                style="width:100%; padding:10px; border:1px solid #ccc; border-radius:6px;">
         @error('slug') <p style="color:#b42318;">{{ $message }}</p> @enderror
     </div>

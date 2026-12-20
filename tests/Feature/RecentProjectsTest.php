@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Gallery;
+use App\Models\Project;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Schema;
@@ -39,27 +40,40 @@ class RecentProjectsTest extends TestCase
             $table->string('file_path')->nullable();
             $table->timestamps();
         });
+
+        Schema::create('projects', function (Blueprint $table) {
+            $table->id();
+            $table->string('title');
+            $table->string('slug')->unique();
+            $table->string('category');
+            $table->text('description')->nullable();
+            $table->string('image_path');
+            $table->string('url')->nullable();
+            $table->boolean('is_active')->default(true);
+            $table->unsignedInteger('display_order')->default(0);
+            $table->timestamps();
+        });
     }
 
-    public function test_homepage_recent_projects_use_the_latest_gallery_photo_per_category(): void
+    public function test_homepage_shows_every_active_project_in_latest_first_order(): void
     {
-        Gallery::create([
-            'title' => 'Older food photo',
-            'category' => 'Food Distribution',
-            'image' => 'gallery/old-food.jpg',
-            'type' => 'image',
-        ]);
-        Gallery::create([
-            'title' => 'Latest food photo',
-            'category' => 'Food Distribution',
-            'image' => 'gallery/latest-food.jpg',
-            'type' => 'image',
-        ]);
-        Gallery::create([
-            'title' => 'Video entry',
+        foreach (['First', 'Second', 'Third', 'Fourth'] as $title) {
+            Project::create([
+                'title' => $title,
+                'slug' => strtolower($title),
+                'category' => 'Food Distribution',
+                'description' => $title . ' details',
+                'image_path' => 'projects/' . strtolower($title) . '.jpg',
+                'url' => 'https://example.test/' . strtolower($title),
+                'is_active' => true,
+            ]);
+        }
+        Project::create([
+            'title' => 'Hidden project',
+            'slug' => 'hidden',
             'category' => 'Education for All',
-            'type' => 'youtube',
-            'video_url' => 'https://youtu.be/example',
+            'image_path' => 'projects/hidden.jpg',
+            'is_active' => false,
         ]);
 
         $response = $this->get('/');
@@ -70,9 +84,13 @@ class RecentProjectsTest extends TestCase
         $galleryStart = strpos($content, '<!-- GALLERY -->', $projectsStart);
         $projectsSection = substr($content, $projectsStart, $galleryStart - $projectsStart);
 
-        $this->assertStringContainsString('Latest food photo', $projectsSection);
+        $this->assertStringContainsString('Fourth', $projectsSection);
+        $this->assertStringContainsString('First details', $projectsSection);
         $this->assertStringContainsString('Food Distribution', $projectsSection);
-        $this->assertStringNotContainsString('Older food photo', $projectsSection);
+        $this->assertStringNotContainsString('Hidden project', $projectsSection);
+        $this->assertSame(4, substr_count($projectsSection, 'class="box shadow-sm'));
+        $this->assertLessThan(strpos($projectsSection, 'First'), strpos($projectsSection, 'Fourth'));
+        $this->assertStringContainsString('https://example.test/fourth', $projectsSection);
     }
 
     public function test_gallery_photo_upload_saves_its_path_and_metadata_to_the_database(): void
