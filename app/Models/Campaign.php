@@ -67,13 +67,69 @@ class Campaign extends Model
     public function publicMediaPath(?string $path): ?string
     {
         $path = str_replace('\\', '/', trim((string) $path));
-        $path = preg_replace('#^(?:/|public/|storage/)+#i', '', $path);
+        $path = ltrim($path, '/');
+        $path = preg_replace('#^(?:(?:storage/app/public|public/storage|storage|public)/)+#i', '', $path);
 
         if ($path === '' || in_array('..', explode('/', $path), true)) {
             return null;
         }
 
         return Storage::disk('public')->exists($path) ? $path : null;
+    }
+
+    public static function videoEmbedUrlFor(mixed $url): ?string
+    {
+        if (!is_string($url) || trim($url) === '') {
+            return null;
+        }
+
+        $parts = parse_url(trim($url));
+        if (
+            !is_array($parts)
+            || strtolower($parts['scheme'] ?? '') !== 'https'
+            || isset($parts['user'])
+            || isset($parts['pass'])
+            || isset($parts['port'])
+        ) {
+            return null;
+        }
+
+        $host = strtolower($parts['host'] ?? '');
+        $path = trim($parts['path'] ?? '', '/');
+        $videoId = null;
+
+        if (in_array($host, ['youtube.com', 'www.youtube.com', 'm.youtube.com'], true)) {
+            if ($path === 'watch') {
+                parse_str($parts['query'] ?? '', $query);
+                $videoId = $query['v'] ?? null;
+            } elseif (preg_match('#^(?:shorts|embed|live)/([A-Za-z0-9_-]{11})$#', $path, $matches)) {
+                $videoId = $matches[1];
+            }
+
+            if (is_string($videoId) && preg_match('/\A[A-Za-z0-9_-]{11}\z/', $videoId)) {
+                return 'https://www.youtube-nocookie.com/embed/' . $videoId;
+            }
+
+            return null;
+        }
+
+        if (in_array($host, ['youtu.be', 'www.youtu.be'], true)) {
+            if (preg_match('/\A([A-Za-z0-9_-]{11})\z/', $path, $matches)) {
+                return 'https://www.youtube-nocookie.com/embed/' . $matches[1];
+            }
+
+            return null;
+        }
+
+        if (in_array($host, ['vimeo.com', 'www.vimeo.com'], true)) {
+            $videoId = $path;
+        } elseif ($host === 'player.vimeo.com' && preg_match('#^video/([0-9]+)$#', $path, $matches)) {
+            $videoId = $matches[1];
+        }
+
+        return is_string($videoId) && preg_match('/\A[0-9]{1,20}\z/', $videoId)
+            ? 'https://player.vimeo.com/video/' . $videoId
+            : null;
     }
 
     /**

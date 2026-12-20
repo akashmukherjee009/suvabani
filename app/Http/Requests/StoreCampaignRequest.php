@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Campaign;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreCampaignRequest extends FormRequest
@@ -44,7 +45,16 @@ class StoreCampaignRequest extends FormRequest
             'why_funding' => ['nullable', 'string'],
             'fund_utilization' => ['nullable', 'string'],
             'milestones' => ['nullable', 'string'],
-            'video_url' => ['nullable', 'url', 'max:500'],
+            'video_url' => [
+                'nullable',
+                'url',
+                'max:500',
+                function ($attribute, $value, $fail) {
+                    if (Campaign::videoEmbedUrlFor($value) === null) {
+                        $fail('Enter a valid YouTube, YouTube Shorts, or Vimeo URL.');
+                    }
+                },
+            ],
             'minimum_donation_amount' => ['nullable', 'integer', 'min:0'],
             'is_featured' => ['nullable', 'boolean'],
             'visibility' => ['required', 'in:public,private'],

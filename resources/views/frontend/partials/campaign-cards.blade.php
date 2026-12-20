@@ -61,11 +61,11 @@
                             @endif
                             <div class="carousel-inner h-100">
                                 @if($coverPath)
-                                    <div class="carousel-item active h-100"><img src="{{ asset('storage/'.$coverPath) }}" onerror="this.onerror=null;this.src='{{ asset('assests/images/slide1.jpg') }}';" alt="{{ $campaign->title }}"></div>
+                                    <div class="carousel-item active h-100"><img src="{{ asset('storage/'.$coverPath) }}" onerror="this.onerror=null;this.src='{{ asset('assests/images/slide1.jpg') }}';" alt="{{ $campaign->title }}" loading="eager" fetchpriority="{{ $loop->first ? 'high' : 'auto' }}"></div>
                                 @endif
                                 @foreach($campaignImages as $media)
                                     @php($mediaPath = $campaign->publicMediaPath($media->file_path))
-                                    <div class="carousel-item h-100 {{ !$coverPath && $loop->first ? 'active' : '' }}"><img src="{{ asset('storage/'.$mediaPath) }}" onerror="this.onerror=null;this.src='{{ asset('assests/images/slide1.jpg') }}';" alt="{{ $media->caption ?: $campaign->title }}"></div>
+                                    <div class="carousel-item h-100 {{ !$coverPath && $loop->first ? 'active' : '' }}"><img src="{{ asset('storage/'.$mediaPath) }}" onerror="this.onerror=null;this.src='{{ asset('assests/images/slide1.jpg') }}';" alt="{{ $media->caption ?: $campaign->title }}" loading="{{ !$coverPath && $loop->first && $loop->parent->first ? 'eager' : 'lazy' }}" fetchpriority="{{ !$coverPath && $loop->first && $loop->parent->first ? 'high' : 'auto' }}"></div>
                                 @endforeach
                             </div>
                             @if($imageCount > 1)

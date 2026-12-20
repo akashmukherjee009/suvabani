@@ -86,6 +86,28 @@ class VolunteerInquiryTest extends TestCase
         $this->withSession(['admin_auth' => true])
             ->get(route('dashboard.volunteer_inquiries.download', $inquiry->id))
             ->assertDownload('volunteer-registration-' . $inquiry->id . '.pdf');
+
+        $profilePhotoUrl = route('dashboard.volunteer_inquiries.profile_photo', $inquiry->id);
+        $this->withSession(['admin_auth' => false])
+            ->get($profilePhotoUrl)
+            ->assertRedirect(route('admin.login'));
+
+        $photoResponse = $this->withSession(['admin_auth' => true])->get($profilePhotoUrl);
+        $photoResponse->assertDownload('volunteer_test_volunteer_profile.jpg');
+        $this->assertSame(
+            Storage::disk('local')->get($inquiry->image_path),
+            $photoResponse->streamedContent()
+        );
+
+        $this->withSession(['admin_auth' => true])
+            ->get(route('dashboard.volunteer_inquiries'))
+            ->assertSee('Download profile photo', false);
+
+        Storage::disk('local')->delete($inquiry->image_path);
+        $this->withSession(['admin_auth' => true])->get($profilePhotoUrl)->assertNotFound();
+        $this->withSession(['admin_auth' => true])
+            ->get(route('dashboard.volunteer_inquiries'))
+            ->assertDontSee('Download profile photo', false);
     }
 
     public function test_volunteer_admin_routes_require_admin_authentication(): void

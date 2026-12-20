@@ -64,6 +64,9 @@
                         </td>
                         <td>{{ $inquiry->created_at->format('d-m-Y') }}</td>
                         <td>
+                            @if($inquiry->profilePhotoDisk())
+                                <a class="btn-action" href="{{ route('dashboard.volunteer_inquiries.profile_photo', $inquiry->id) }}">Download profile photo</a>
+                            @endif
                             <a class="btn-action" href="{{ route('dashboard.volunteer_inquiries.download', $inquiry->id) }}">Download PDF</a>
                             <form action="{{ route('dashboard.volunteer_inquiries.delete', $inquiry->id) }}" method="POST">
                                 @csrf

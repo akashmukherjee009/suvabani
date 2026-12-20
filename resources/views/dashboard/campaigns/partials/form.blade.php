@@ -84,7 +84,6 @@
         @foreach([
             'beneficiary_name' => 'Beneficiary name',
             'location' => 'Project location',
-            'video_url' => 'Video URL',
             'minimum_donation_amount' => 'Minimum donation (paise)',
         ] as $field => $label)
             <div>
@@ -94,6 +93,15 @@
                 @error($field) <p style="color:#b42318;">{{ $message }}</p> @enderror
             </div>
         @endforeach
+    </div>
+
+    <div>
+        <label for="video_url" style="display:block; font-weight:600; margin-bottom:6px;">Campaign video URL (optional)</label>
+        <input id="video_url" name="video_url" type="url" maxlength="500" value="{{ $value('video_url') }}"
+               placeholder="https://youtu.be/... or https://vimeo.com/..."
+               style="width:100%; padding:10px; border:1px solid #ccc; border-radius:6px;">
+        <small style="display:block; color:#666; margin-top:4px;">YouTube, YouTube Shorts, or Vimeo links are supported.</small>
+        @error('video_url') <p style="color:#b42318;">{{ $message }}</p> @enderror
     </div>
 
     @foreach([

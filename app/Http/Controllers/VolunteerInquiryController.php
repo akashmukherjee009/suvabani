@@ -6,6 +6,7 @@ use App\Models\VolunteerInquiry;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class VolunteerInquiryController extends Controller
 {
@@ -80,6 +81,28 @@ class VolunteerInquiryController extends Controller
         }
 
         return Storage::disk($disk)->download($paths[$document]);
+    }
+
+    public function downloadProfilePhoto($id)
+    {
+        $inquiry = VolunteerInquiry::findOrFail($id);
+        $path = str_replace('\\', '/', (string) $inquiry->image_path);
+        $disk = $inquiry->profilePhotoDisk();
+        abort_unless($disk, 404);
+
+        $extension = [
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/webp' => 'webp',
+        ][Storage::disk($disk)->mimeType($path)] ?? null;
+        abort_unless($extension, 404);
+
+        $volunteerName = Str::slug($inquiry->name, '_') ?: (string) $inquiry->id;
+
+        return Storage::disk($disk)->download(
+            $path,
+            'volunteer_' . $volunteerName . '_profile.' . $extension
+        );
     }
 
     public function downloadPdf($id)

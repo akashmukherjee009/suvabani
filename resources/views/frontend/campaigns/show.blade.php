@@ -16,6 +16,16 @@
     $campaignSocialImage = $campaignFeaturedImage
         ? secure_asset('storage/' . $campaignFeaturedImage)
         : secure_asset('assests/images/formlogo.png');
+    $campaignSocialImagePath = $campaignFeaturedImage
+        ? \Illuminate\Support\Facades\Storage::disk('public')->path($campaignFeaturedImage)
+        : public_path('assests/images/formlogo.png');
+    $campaignSocialImageDetails = @getimagesize($campaignSocialImagePath);
+    if (!$campaignSocialImageDetails && $campaignFeaturedImage) {
+        $campaignSocialImage = secure_asset('assests/images/formlogo.png');
+        $campaignSocialImageDetails = @getimagesize(public_path('assests/images/formlogo.png'));
+    }
+    $campaignSocialImageType = $campaignSocialImageDetails['mime'] ?? 'image/png';
+    $campaignVideoEmbedUrl = \App\Models\Campaign::videoEmbedUrlFor($campaign->video_url);
 @endphp
 @section('meta_description', $campaignMetaDescription)
 @section('canonical_url', $campaignCanonicalUrl)
@@ -23,6 +33,13 @@
     <meta property="og:title" content="{{ $campaign->title }}">
     <meta property="og:description" content="{{ $campaignMetaDescription }}">
     <meta property="og:image" content="{{ $campaignSocialImage }}">
+    <meta property="og:image:secure_url" content="{{ $campaignSocialImage }}">
+    <meta property="og:image:type" content="{{ $campaignSocialImageType }}">
+    @if($campaignSocialImageDetails)
+        <meta property="og:image:width" content="{{ $campaignSocialImageDetails[0] }}">
+        <meta property="og:image:height" content="{{ $campaignSocialImageDetails[1] }}">
+    @endif
+    <meta property="og:image:alt" content="{{ $campaign->title }}">
     <meta property="og:url" content="{{ $campaignCanonicalUrl }}">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="SUVABANI FOUNDATION">
@@ -50,6 +67,8 @@
     .campaign-media-thumbnail img { width:100%; height:100%; object-fit:cover; }
     .campaign-media-thumbnail video { width:100%; height:100%; object-fit:cover; pointer-events:none; }
     .campaign-media-thumbnail .video-icon { position:absolute; inset:0; display:grid; place-items:center; color:#fff; background:rgba(0,43,92,.35); }
+    .campaign-video-frame { position:relative; width:100%; aspect-ratio:16 / 9; overflow:hidden; border-radius:16px; background:#102b46; }
+    .campaign-video-frame iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
     .campaign-action { background:#003f88; border-color:#003f88; color:#fff; border-radius:12px; font-weight:700; }
     .campaign-action:hover, .campaign-action:focus { background:#002b5c; border-color:#002b5c; color:#fff; }
     .fundraiser-tabs .nav-link { color:#31577d; border:0; border-bottom:3px solid transparent; }
@@ -143,6 +162,20 @@
                                 @endforeach
                             </div>
                         @endif
+                    @endif
+                    @if($campaignVideoEmbedUrl)
+                        <section class="mb-4" aria-labelledby="campaign-video-heading">
+                            <h2 class="h5 text-primary" id="campaign-video-heading">Campaign video</h2>
+                            <div class="campaign-video-frame">
+                                <iframe src="{{ $campaignVideoEmbedUrl }}"
+                                        title="{{ $campaign->title }} campaign video"
+                                        loading="lazy"
+                                        referrerpolicy="strict-origin-when-cross-origin"
+                                        sandbox="allow-scripts allow-same-origin allow-presentation"
+                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                        allowfullscreen></iframe>
+                            </div>
+                        </section>
                     @endif
                     <div class="small text-uppercase text-secondary mb-2">
                         {{ $campaign->category?->name ?? 'Community project' }}

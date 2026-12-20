@@ -140,6 +140,8 @@ Route::prefix('dashboard')->middleware('admin.auth')->group(function(){
 Route::prefix('dashboard')->middleware('admin.auth')->group(function () {
     Route::get('/volunteer-inquiries', [VolunteerInquiryController::class, 'adminIndex'])
         ->name('dashboard.volunteer_inquiries');
+    Route::get('/volunteer-inquiries/{id}/profile-photo', [VolunteerInquiryController::class, 'downloadProfilePhoto'])
+        ->name('dashboard.volunteer_inquiries.profile_photo');
     Route::get('/volunteer-inquiries/{id}/{document}', [VolunteerInquiryController::class, 'downloadDocument'])
         ->whereIn('document', ['aadhar', 'aadhar-front', 'aadhar-back', 'pan', 'photo'])
         ->name('dashboard.volunteer_inquiries.document');

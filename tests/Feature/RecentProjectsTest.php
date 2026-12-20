@@ -86,11 +86,34 @@ class RecentProjectsTest extends TestCase
 
         $this->assertStringContainsString('Fourth', $projectsSection);
         $this->assertStringContainsString('First details', $projectsSection);
-        $this->assertStringContainsString('Food Distribution', $projectsSection);
+        $this->assertStringNotContainsString('Food Distribution', $projectsSection);
         $this->assertStringNotContainsString('Hidden project', $projectsSection);
-        $this->assertSame(4, substr_count($projectsSection, 'class="box shadow-sm'));
+        $this->assertSame(4, substr_count($projectsSection, 'class="card h-100 shadow-sm rounded overflow-hidden text-decoration-none"'));
         $this->assertLessThan(strpos($projectsSection, 'First'), strpos($projectsSection, 'Fourth'));
         $this->assertStringContainsString('https://example.test/fourth', $projectsSection);
+    }
+
+    public function test_project_title_is_not_repeated_as_category_or_description(): void
+    {
+        Project::create([
+            'title' => 'Road work',
+            'slug' => 'road-work',
+            'category' => 'Road work',
+            'description' => 'Road work',
+            'image_path' => 'projects/road-work.jpg',
+            'is_active' => true,
+        ]);
+
+        $response = $this->get('/');
+        $response->assertOk();
+
+        $content = $response->getContent();
+        $projectsStart = strpos($content, '<section class="projects');
+        $galleryStart = strpos($content, '<!-- GALLERY -->', $projectsStart);
+        $projectsSection = substr($content, $projectsStart, $galleryStart - $projectsStart);
+
+        $this->assertSame(1, substr_count($projectsSection, '>Road work</h3>'));
+        $this->assertStringNotContainsString('Road work</p>', $projectsSection);
     }
 
     public function test_gallery_photo_upload_saves_its_path_and_metadata_to_the_database(): void

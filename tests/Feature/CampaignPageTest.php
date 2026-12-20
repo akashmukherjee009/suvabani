@@ -128,6 +128,7 @@ class CampaignPageTest extends TestCase
             'beneficiary_name' => 'Trisha Hotkar',
             'location' => 'Kolhapur',
         ]);
+        $imageDimensions = getimagesize(public_path('assests/images/formlogo.png'));
 
         $response = $this->get(route('campaigns.show', $campaign->slug));
 
@@ -135,9 +136,135 @@ class CampaignPageTest extends TestCase
             ->assertSee('<meta property="og:title" content="Help Trisha">', false)
             ->assertSee('<meta property="og:description" content="Urgent treatment support.">', false)
             ->assertSee('<meta property="og:image" content="https://localhost/storage/campaigns/trisha.jpg">', false)
+            ->assertSee('<meta property="og:image:secure_url" content="https://localhost/storage/campaigns/trisha.jpg">', false)
+            ->assertSee('<meta property="og:image:type" content="image/png">', false)
+            ->assertSee('<meta property="og:image:width" content="' . $imageDimensions[0] . '">', false)
+            ->assertSee('<meta property="og:image:height" content="' . $imageDimensions[1] . '">', false)
             ->assertSee('<meta name="twitter:card" content="summary_large_image">', false)
             ->assertSee('<link rel="canonical" href="https://localhost/campaigns/help-trisha">', false)
             ->assertDontSee('<strong>treatment</strong>', false);
+    }
+
+    public function test_campaign_social_metadata_uses_the_foundation_image_fallback(): void
+    {
+        $campaign = Campaign::create([
+            'title' => 'A campaign without a photo',
+            'slug' => 'campaign-without-photo',
+            'goal_amount' => 10000,
+            'status' => 'published',
+            'visibility' => 'public',
+        ]);
+
+        $response = $this->get(route('campaigns.show', $campaign->slug));
+
+        $response->assertOk()
+            ->assertSee(
+                '<meta property="og:image" content="https://localhost/assests/images/formlogo.png">',
+                false
+            )
+            ->assertSee(
+                '<meta property="og:image:secure_url" content="https://localhost/assests/images/formlogo.png">',
+                false
+            );
+        $this->assertSame(1, substr_count($response->getContent(), '<meta property="og:image"'));
+    }
+
+    public function test_campaign_video_urls_are_limited_to_supported_platforms(): void
+    {
+        $this->assertSame(
+            'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+            Campaign::videoEmbedUrlFor('https://www.youtube.com/watch?v=dQw4w9WgXcQ')
+        );
+        $this->assertSame(
+            'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+            Campaign::videoEmbedUrlFor('https://www.youtube.com/shorts/dQw4w9WgXcQ')
+        );
+        $this->assertSame(
+            'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+            Campaign::videoEmbedUrlFor('https://youtu.be/dQw4w9WgXcQ')
+        );
+        $this->assertSame(
+            'https://player.vimeo.com/video/123456789',
+            Campaign::videoEmbedUrlFor('https://vimeo.com/123456789')
+        );
+        $this->assertNull(Campaign::videoEmbedUrlFor('https://youtube.com.attacker.test/watch?v=dQw4w9WgXcQ'));
+        $this->assertNull(Campaign::videoEmbedUrlFor('http://www.youtube.com/watch?v=dQw4w9WgXcQ'));
+        $this->assertNull(Campaign::videoEmbedUrlFor('javascript:alert(1)'));
+        $this->assertNull(Campaign::videoEmbedUrlFor(['https://www.youtube.com/watch?v=dQw4w9WgXcQ']));
+    }
+
+    public function test_admin_can_create_update_and_clear_a_supported_campaign_video_url(): void
+    {
+        $formData = [
+            'title' => 'Campaign with video',
+            'slug' => 'campaign-with-video',
+            'goal_amount_rupees' => '1000',
+            'status' => 'published',
+            'visibility' => 'public',
+            'video_url' => 'https://youtu.be/dQw4w9WgXcQ',
+        ];
+
+        $this->withSession(['admin_auth' => true])
+            ->post(route('dashboard.campaigns.store'), $formData)
+            ->assertRedirect(route('dashboard.campaigns.index'));
+
+        $campaign = Campaign::where('slug', 'campaign-with-video')->firstOrFail();
+        $this->assertSame('https://youtu.be/dQw4w9WgXcQ', $campaign->video_url);
+
+        $this->get(route('campaigns.show', $campaign->slug))
+            ->assertOk()
+            ->assertSee('src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"', false)
+            ->assertSee('sandbox="allow-scripts allow-same-origin allow-presentation"', false);
+
+        $this->withSession(['admin_auth' => true])
+            ->put(route('dashboard.campaigns.update', $campaign), array_merge($formData, [
+                'video_url' => 'https://vimeo.com/123456789',
+            ]))
+            ->assertRedirect(route('dashboard.campaigns.index'));
+        $this->assertSame('https://vimeo.com/123456789', $campaign->fresh()->video_url);
+
+        $this->withSession(['admin_auth' => true])
+            ->put(route('dashboard.campaigns.update', $campaign), array_merge($formData, [
+                'video_url' => 'https://attacker.example/video/123456789',
+            ]))
+            ->assertSessionHasErrors('video_url');
+        $this->assertSame('https://vimeo.com/123456789', $campaign->fresh()->video_url);
+
+        $this->withSession(['admin_auth' => true])
+            ->put(route('dashboard.campaigns.update', $campaign), array_merge($formData, [
+                'video_url' => '',
+            ]))
+            ->assertRedirect(route('dashboard.campaigns.index'));
+        $this->assertNull($campaign->fresh()->video_url);
+    }
+
+    public function test_first_featured_campaign_uses_its_first_available_image(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put(
+            'campaigns/first-cause.jpg',
+            file_get_contents(public_path('assests/images/formlogo.png'))
+        );
+
+        $campaign = Campaign::create([
+            'title' => 'First featured cause',
+            'slug' => 'first-featured-cause',
+            'goal_amount' => 100000,
+            'status' => 'published',
+            'visibility' => 'public',
+            'is_featured' => true,
+        ]);
+        $campaign->media()->create([
+            'media_type' => 'image',
+            'file_path' => 'storage/app/public/campaigns/first-cause.jpg',
+            'display_order' => 0,
+        ]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('src="' . asset('storage/campaigns/first-cause.jpg') . '"', false)
+            ->assertSee('carousel-item h-100 active', false)
+            ->assertSee('loading="eager" fetchpriority="high"', false);
     }
 
     public function test_malformed_campaign_paths_return_a_not_found_response(): void

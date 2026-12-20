@@ -197,19 +197,20 @@
         @forelse($recentProjects as $project)
             <div class="col-lg-4 col-md-6 col-12">
                 @php($projectUrl = $project->url ?: route('gallery') . '#' . \Illuminate\Support\Str::slug($project->category))
+                @php($projectDescription = trim((string) $project->description))
                 <a href="{{ $projectUrl }}"
-                   class="box shadow-sm rounded overflow-hidden d-block text-decoration-none"
+                   class="card h-100 shadow-sm rounded overflow-hidden text-decoration-none"
                    aria-label="View {{ $project->title }}">
                     <img src="{{ asset('storage/'.$project->image_path) }}"
                          alt="{{ $project->title }}"
                          class="img-fluid w-100"
                          style="height: 220px; object-fit: cover;">
-                    <span class="img-btn blue w-100 p-2 border-0 text-white d-block"
-                          style="background:#003f88;">{{ $project->title }}</span>
-                    <span class="d-block px-3 pt-2 text-primary small fw-semibold">{{ $project->category }}</span>
-                    @if($project->description)
-                        <span class="d-block p-3 text-muted bg-white">{{ $project->description }}</span>
-                    @endif
+                    <div class="card-body d-flex flex-column align-items-center">
+                        <h3 class="h5 card-title fw-bold text-primary mb-2">{{ $project->title }}</h3>
+                        @if($projectDescription !== '' && \Illuminate\Support\Str::lower($projectDescription) !== \Illuminate\Support\Str::lower(trim($project->title)))
+                            <p class="card-text text-muted mb-0">{{ \Illuminate\Support\Str::limit($projectDescription, 180) }}</p>
+                        @endif
+                    </div>
                 </a>
             </div>
         @empty
