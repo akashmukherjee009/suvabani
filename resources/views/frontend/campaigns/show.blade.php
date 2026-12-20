@@ -6,11 +6,14 @@
         trim(strip_tags($campaign->short_description ?: ($campaign->description ?: ($campaign->story ?: 'Support this campaign with SUVABANI FOUNDATION.')))),
         200
     );
-    $campaignFeaturedImage = $campaign->cover_media_path
-        ?: $campaign->media->firstWhere('media_type', 'image')?->file_path;
+    $campaignFeaturedImage = $campaign->publicMediaPath($campaign->cover_media_path)
+        ?: $campaign->media
+            ->where('media_type', 'image')
+            ->map(fn ($media) => $campaign->publicMediaPath($media->file_path))
+            ->filter()
+            ->first();
     $campaignCanonicalUrl = secure_url(route('campaigns.show', $campaign->slug, false));
     $campaignSocialImage = $campaignFeaturedImage
-        && \Illuminate\Support\Facades\Storage::disk('public')->exists($campaignFeaturedImage)
         ? secure_asset('storage/' . $campaignFeaturedImage)
         : secure_asset('assests/images/formlogo.png');
 @endphp
@@ -22,6 +25,7 @@
     <meta property="og:image" content="{{ $campaignSocialImage }}">
     <meta property="og:url" content="{{ $campaignCanonicalUrl }}">
     <meta property="og:type" content="website">
+    <meta property="og:site_name" content="SUVABANI FOUNDATION">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{ $campaign->title }}">
     <meta name="twitter:description" content="{{ $campaignMetaDescription }}">
@@ -50,7 +54,9 @@
     .campaign-action:hover, .campaign-action:focus { background:#002b5c; border-color:#002b5c; color:#fff; }
     .fundraiser-tabs .nav-link { color:#31577d; border:0; border-bottom:3px solid transparent; }
     .fundraiser-tabs .nav-link.active { color:#003f88; border-bottom-color:#003f88; background:transparent; }
-    .fundraiser-sidebar .campaign-share-action { border-radius:12px; font-weight:700; }
+    .fundraiser-sidebar .campaign-share-action { border-radius:12px; font-weight:700; color:#003f88; }
+    .fundraiser-sidebar .campaign-share-action:hover,
+    .fundraiser-sidebar .campaign-share-action:focus { color:#fff; }
     .fundraiser-page h1 { font-weight:800; letter-spacing:-.02em; }
     @media (max-width:767px) { .fundraiser-cover { height:240px; } .fundraiser-sidebar { position:static; } }
 </style>
@@ -68,13 +74,23 @@
                 <article class="fundraiser-card p-3 p-md-4">
                     @php
                         $campaignSlides = $campaign->media
+                            ->filter(fn ($media) => $campaign->publicMediaPath($media->file_path))
                             ->map(fn ($media) => [
-                                'path' => $media->file_path,
+                                'path' => $campaign->publicMediaPath($media->file_path),
                                 'type' => $media->media_type,
                                 'alt' => $media->caption ?: $campaign->title,
                             ]);
-                        if ($campaign->cover_media_path) {
-                            $campaignSlides->prepend(['path' => $campaign->cover_media_path, 'type' => 'image', 'alt' => $campaign->title]);
+                        $coverPath = $campaign->publicMediaPath($campaign->cover_media_path);
+                        if ($coverPath) {
+                            $campaignSlides->prepend(['path' => $coverPath, 'type' => 'image', 'alt' => $campaign->title]);
+                        }
+                        if ($campaignSlides->isEmpty()) {
+                            $campaignSlides->push([
+                                'path' => 'assests/images/slide1.jpg',
+                                'type' => 'image',
+                                'alt' => $campaign->title,
+                                'fallback' => true,
+                            ]);
                         }
                     @endphp
                     @if($campaignSlides->isNotEmpty())
@@ -94,7 +110,9 @@
                                         @if($slide['type'] === 'video')
                                             <video src="{{ asset('storage/'.$slide['path']) }}" controls preload="metadata"></video>
                                         @else
-                                            <img src="{{ asset('storage/'.$slide['path']) }}" alt="{{ $slide['alt'] }}">
+                                            <img src="{{ isset($slide['fallback']) ? asset($slide['path']) : asset('storage/'.$slide['path']) }}"
+                                                 onerror="this.onerror=null;this.src='{{ asset('assests/images/slide1.jpg') }}';"
+                                                 alt="{{ $slide['alt'] }}">
                                         @endif
                                     </div>
                                 @endforeach
@@ -118,7 +136,8 @@
                                             <video src="{{ asset('storage/'.$slide['path']) }}" muted preload="metadata"></video>
                                             <span class="video-icon"><i class="fas fa-play"></i></span>
                                         @else
-                                            <img src="{{ asset('storage/'.$slide['path']) }}" alt="">
+                                            <img src="{{ isset($slide['fallback']) ? asset($slide['path']) : asset('storage/'.$slide['path']) }}"
+                                                 onerror="this.onerror=null;this.src='{{ asset('assests/images/slide1.jpg') }}';" alt="">
                                         @endif
                                     </button>
                                 @endforeach

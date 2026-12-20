@@ -6,6 +6,11 @@
     .inquiry-table th, .inquiry-table td { border: 1px solid #ddd; padding: 10px; text-align: left; vertical-align: top; }
     .inquiry-table th { background: #0f9d94; color: white; }
     .inquiry-table a { color: #006f68; }
+    .inquiry-table a.btn-action,
+    .inquiry-table a.btn-action:hover,
+    .inquiry-table a.btn-action:focus,
+    .inquiry-table a.btn-action:focus-visible { color: #fff; }
+    .inquiry-table a.btn-action:focus-visible { outline: 2px solid #0f766e; outline-offset: 2px; }
     .inquiry-photo { width: 60px; height: 60px; object-fit: cover; border-radius: 6px; }
     .btn-danger { background: #dc3545; color: white; border: 0; padding: 6px 10px; border-radius: 6px; cursor: pointer; }
 </style>

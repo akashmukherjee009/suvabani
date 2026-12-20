@@ -34,38 +34,48 @@
             @php
                 $raised = $campaign->totalDonations();
                 $progress = $campaign->progressPercentage();
-                $imageCount = $campaign->media->count() + ($campaign->cover_media_path ? 1 : 0);
+                $coverPath = $campaign->publicMediaPath($campaign->cover_media_path);
+                $campaignImages = $campaign->media
+                    ->where('media_type', 'image')
+                    ->filter(fn ($media) => $campaign->publicMediaPath($media->file_path))
+                    ->values();
+                $imageCount = $campaignImages->count() + ($coverPath ? 1 : 0);
             @endphp
             <div class="col-md-6 col-lg-4">
                 <article class="card h-100 campaigns-home-card"
-                         data-campaign-url="{{ route('campaigns.show', $campaign->slug) }}"
+                         data-campaign-url="{{ route('donate', ['campaign' => $campaign->slug]) }}"
                          role="link" tabindex="0"
-                         aria-label="View campaign: {{ $campaign->title }}">
+                         aria-label="Donate to campaign: {{ $campaign->title }}">
                     @if($imageCount)
                         <div id="campaignCarousel{{ $campaign->id }}" class="carousel slide campaigns-home-media position-relative" data-bs-interval="false">
                             <span class="campaigns-home-badge">Tax Benefit</span>
                             @if($imageCount > 1)
                                 <div class="carousel-indicators">
-                                    @if($campaign->cover_media_path)
+                                    @if($coverPath)
                                         <button type="button" data-bs-target="#campaignCarousel{{ $campaign->id }}" data-bs-slide-to="0" class="active" aria-label="Slide 1"></button>
                                     @endif
-                                    @foreach($campaign->media as $media)
-                                        <button type="button" data-bs-target="#campaignCarousel{{ $campaign->id }}" data-bs-slide-to="{{ $loop->index + ($campaign->cover_media_path ? 1 : 0) }}" class="{{ !$campaign->cover_media_path && $loop->first ? 'active' : '' }}" aria-label="Slide {{ $loop->iteration }}"></button>
+                                    @foreach($campaignImages as $media)
+                                        <button type="button" data-bs-target="#campaignCarousel{{ $campaign->id }}" data-bs-slide-to="{{ $loop->index + ($coverPath ? 1 : 0) }}" class="{{ !$coverPath && $loop->first ? 'active' : '' }}" aria-label="Slide {{ $loop->iteration + ($coverPath ? 1 : 0) }}"></button>
                                     @endforeach
                                 </div>
                             @endif
                             <div class="carousel-inner h-100">
-                                @if($campaign->cover_media_path)
-                                    <div class="carousel-item active h-100"><img src="{{ asset('storage/'.$campaign->cover_media_path) }}" alt="{{ $campaign->title }}"></div>
+                                @if($coverPath)
+                                    <div class="carousel-item active h-100"><img src="{{ asset('storage/'.$coverPath) }}" onerror="this.onerror=null;this.src='{{ asset('assests/images/slide1.jpg') }}';" alt="{{ $campaign->title }}"></div>
                                 @endif
-                                @foreach($campaign->media as $media)
-                                    <div class="carousel-item h-100 {{ !$campaign->cover_media_path && $loop->first ? 'active' : '' }}"><img src="{{ asset('storage/'.$media->file_path) }}" alt="{{ $media->caption ?: $campaign->title }}"></div>
+                                @foreach($campaignImages as $media)
+                                    @php($mediaPath = $campaign->publicMediaPath($media->file_path))
+                                    <div class="carousel-item h-100 {{ !$coverPath && $loop->first ? 'active' : '' }}"><img src="{{ asset('storage/'.$mediaPath) }}" onerror="this.onerror=null;this.src='{{ asset('assests/images/slide1.jpg') }}';" alt="{{ $media->caption ?: $campaign->title }}"></div>
                                 @endforeach
                             </div>
                             @if($imageCount > 1)
                                 <button class="carousel-control-prev" type="button" data-bs-target="#campaignCarousel{{ $campaign->id }}" data-bs-slide="prev"><span class="carousel-control-prev-icon"></span><span class="visually-hidden">Previous</span></button>
                                 <button class="carousel-control-next" type="button" data-bs-target="#campaignCarousel{{ $campaign->id }}" data-bs-slide="next"><span class="carousel-control-next-icon"></span><span class="visually-hidden">Next</span></button>
                             @endif
+                        </div>
+                    @else
+                        <div class="campaigns-home-media">
+                            <img src="{{ asset('assests/images/slide1.jpg') }}" alt="{{ $campaign->title }}">
                         </div>
                     @endif
                     <div class="card-body d-flex flex-column">

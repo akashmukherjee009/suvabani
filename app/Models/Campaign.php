@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
 
 class Campaign extends Model
 {
@@ -61,6 +62,18 @@ class Campaign extends Model
     public function updates()
     {
         return $this->hasMany(CampaignUpdate::class);
+    }
+
+    public function publicMediaPath(?string $path): ?string
+    {
+        $path = str_replace('\\', '/', trim((string) $path));
+        $path = preg_replace('#^(?:/|public/|storage/)+#i', '', $path);
+
+        if ($path === '' || in_array('..', explode('/', $path), true)) {
+            return null;
+        }
+
+        return Storage::disk('public')->exists($path) ? $path : null;
     }
 
     /**

@@ -18,6 +18,9 @@
                     <a id="campaignWhatsAppShare" class="btn btn-success" target="_blank" rel="noopener noreferrer">
                         Share on WhatsApp
                     </a>
+                    <a id="campaignFacebookShare" class="btn btn-primary" target="_blank" rel="noopener noreferrer">
+                        Share on Facebook
+                    </a>
                     <button type="button" class="btn btn-outline-primary" id="campaignCopyShareMessage">Copy message</button>
                 </div>
                 <small id="campaignCopyShareFeedback" class="d-block mt-2" role="status" aria-live="polite"></small>
@@ -33,6 +36,7 @@
     const urlInput = document.getElementById('campaignShareUrl');
     const messageInput = document.getElementById('campaignShareMessage');
     const whatsappLink = document.getElementById('campaignWhatsAppShare');
+    const facebookLink = document.getElementById('campaignFacebookShare');
     const feedback = document.getElementById('campaignCopyShareFeedback');
 
     const showFallback = (title, message, url) => {
@@ -41,6 +45,7 @@
         urlInput.value = url;
         messageInput.value = fullMessage;
         whatsappLink.href = `https://wa.me/?text=${encodeURIComponent(fullMessage)}`;
+        facebookLink.href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
         feedback.textContent = '';
         bootstrap.Modal.getOrCreateInstance(modalElement).show();
     };
@@ -53,17 +58,15 @@
         event.stopPropagation();
 
         const title = button.dataset.shareTitle || document.title;
-        const beneficiary = button.dataset.shareBeneficiary;
-        const location = button.dataset.shareLocation;
-        const description = button.dataset.shareDescription;
-        const message = [
-            `💔 ${title}`,
-            beneficiary ? `Supporting ${beneficiary}${location ? ` from ${location}` : ''}` : (location ? `Location: ${location}` : ''),
-            description,
-            `🙏 Your support can help us reach our goal of ₹${button.dataset.shareGoal}.`,
-            'Donate • Share • Make a Difference ❤️',
-        ].filter(Boolean).join('\n\n');
         const url = button.dataset.shareUrl || window.location.href;
+        const description = button.dataset.shareDescription || 'Your support can help us make a positive impact.';
+        const message = [
+            'Help SUVABANI FOUNDATION make a difference!',
+            `❤️ Support ${title}`,
+            description,
+            '🙏 Your contribution can help us make a positive impact. Donate today and be part of this initiative.',
+            'Donate • Share • Support ❤️',
+        ].join('\n\n');
 
         if (typeof navigator.share === 'function') {
             try {
